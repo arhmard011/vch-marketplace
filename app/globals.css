@@ -1,0 +1,6 @@
+@tailwind base;@tailwind components;@tailwind utilities;
+body{@apply bg-white text-gray-900 antialiased}
+.btn{@apply inline-flex items-center justify-center rounded-xl px-5 py-3 font-semibold transition active:scale-95}
+.btn-wa{@apply btn bg-[#25D366] text-white hover:bg-[#1ebe5a]}
+.btn-green{@apply btn bg-vch-green text-white hover:bg-vch-dark}
+.input{@apply w-full rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-vch-green focus:ring-2 focus:ring-vch-green/20}
