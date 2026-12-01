@@ -1,9 +1,10 @@
+import { SUPPORT_WHATSAPP, supportLink } from "@/lib/config";
 import "./globals.css";
 import Link from "next/link";
 import NavLinks from "@/components/NavLinks";
 export const metadata = { title: "Vendors Connect Hub (VCH)", description: "Find verified Nigerian vendors in one place. Chat first, pay by transfer, upload your receipt." };
 export default function RootLayout({ children }) {
-  const admin = process.env.NEXT_PUBLIC_ADMIN_WHATSAPP;
+  const admin = SUPPORT_WHATSAPP;
   return (
     <html lang="en"><body>
       <header className="sticky top-0 z-20 bg-vch-green text-white shadow">
@@ -18,7 +19,7 @@ export default function RootLayout({ children }) {
         <p className="mt-2">Vendors Connect Hub · No payment on this site.</p>
         <div className="mt-3 flex flex-wrap justify-center gap-4 underline">
           <Link href="/about">About</Link><Link href="/contact">Contact</Link><Link href="/complaint">Report a problem</Link>
-          <a href={`https://wa.me/${admin}`}>WhatsApp support</a><a href="mailto:earningsupdate@gmail.com">earningsupdate@gmail.com</a>
+          <a target="_blank" rel="noopener noreferrer" href={supportLink("Hi VCH Support, I need help.")}>WhatsApp support</a><a href="mailto:earningsupdate@gmail.com">earningsupdate@gmail.com</a>
         </div>
       </footer>
     </body></html>

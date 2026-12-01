@@ -1,4 +1,5 @@
 "use client";
+import { SUPPORT_WHATSAPP, supportLink } from "@/lib/config";
 import { useEffect, useState, useCallback } from "react";
 import { supabase, waLink, naira } from "@/lib/supabase";
 const STEPS = ["New Chat", "Receipt Uploaded", "Payment Confirmed", "Completed"];
@@ -6,7 +7,7 @@ const IDX = { new: 0, receipt: 1, confirmed: 2, completed: 3 };
 export default function OrderChat({ params }) {
   const code = params.code.toUpperCase();
   const [phone, setPhone] = useState(null), [d, setD] = useState(undefined), [text, setText] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [stars, setStars] = useState(5), [cm, setCm] = useState("");
-  const support = process.env.NEXT_PUBLIC_ADMIN_WHATSAPP;
+  const support = SUPPORT_WHATSAPP;
   useEffect(() => { setPhone(localStorage.getItem("vch_" + code) || ""); }, [code]);
   const load = useCallback(async () => {
     if (!phone) return;
@@ -46,6 +47,7 @@ export default function OrderChat({ params }) {
   const st = IDX[d.order.status], hasB = d.messages.some((m) => m.sender === "buyer"), v = d.vendor;
   return (
     <div className="mx-auto max-w-2xl">
+      <div className="mb-3 flex items-center justify-between rounded-2xl bg-vch-green p-3 text-white"><span className="text-sm">Your tracking code</span><span className="flex items-center gap-2"><b className="text-xl tracking-wider">{code}</b><button onClick={() => navigator.clipboard?.writeText(code)} className="rounded-lg bg-white/20 px-2 py-1 text-xs">Copy</button></span></div>
       <div className="rounded-2xl bg-vch-cream p-4">
         <p className="font-bold">{d.product?.name} · {d.product && naira(d.product.price)}</p>
         <p className="text-sm text-gray-600">Order code <b>{code}</b> · {v.name} <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-700">✔ Verified</span></p>
@@ -70,7 +72,7 @@ export default function OrderChat({ params }) {
         <div className="mt-3 rounded-2xl border p-3"><b>Rate this vendor</b>
           <select className="input my-2" value={stars} onChange={(e) => setStars(+e.target.value)}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}</select>
           <textarea className="input" rows={2} maxLength={300} placeholder="Your review (optional)" value={cm} onChange={(e) => setCm(e.target.value)} /><button onClick={review} className="btn-green mt-2 w-full">Post review</button></div>)}
-      <p className="mt-4 text-center text-sm text-gray-500">Need help? <a className="underline" href={`https://wa.me/${support}`}>WhatsApp support</a> · <a className="underline" href="mailto:earningsupdate@gmail.com">earningsupdate@gmail.com</a></p>
+      <p className="mt-4 text-center text-sm text-gray-500">Need help? <a className="underline" target="_blank" rel="noopener noreferrer" href={supportLink("Hi VCH Support, I need help.")}>WhatsApp support</a> · <a className="underline" href="mailto:earningsupdate@gmail.com">earningsupdate@gmail.com</a></p>
     </div>
   );
 }

@@ -1,29 +1,31 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, authEmail } from "@/lib/supabase";
 import { withTimeout } from "@/lib/util";
+import { getRole, homeFor } from "@/lib/roles";
 export default function Login() {
   const r = useRouter();
-  const [u, setU] = useState(""), [p, setP] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const [u, setU] = useState(""), [p, setP] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [checking, setChecking] = useState(true);
+  useEffect(() => {
+    (async () => {
+      try { const { data: { session } } = await supabase.auth.getSession(); if (session) { r.replace(homeFor(await getRole(session.user.id))); return; } } catch {}
+      setChecking(false);
+    })();
+  }, [r]);
   async function submit(e) {
     e.preventDefault(); setBusy(true); setErr("");
     try {
       const id = u.trim();
-      const email = id.includes("@") ? id.toLowerCase() : authEmail(id);
-      const { data, error } = await withTimeout(supabase.auth.signInWithPassword({ email, password: p }));
-      if (error || !data?.user) throw new Error(/fetch|network/i.test(error?.message || "") ? "Network problem. Please try again." : "Wrong email or password.");
-      const uid = data.user.id;
-      const [a, v] = await withTimeout(Promise.all([
-        supabase.from("admins").select("user_id").eq("user_id", uid).maybeSingle(),
-        supabase.from("vendors").select("id").eq("id", uid).maybeSingle(),
-      ]));
-      r.push(a.data ? "/admin" : v.data ? "/vendor" : "/");
-      r.refresh();
+      const { data, error } = await withTimeout(supabase.auth.signInWithPassword({ email: id.includes("@") ? id.toLowerCase() : authEmail(id), password: p }));
+      if (error || !data?.user) throw new Error(/fetch|network/i.test(error?.message || "") ? "Network problem. Please try again." : "Wrong email or password. If you never created an account on this site, use Join VCH first.");
+      const role = await withTimeout(getRole(data.user.id));
+      r.push(role === "admin" ? "/admin" : role === "vendor" ? "/vendor" : "/"); r.refresh();
     } catch (er) { setErr(er.message || "Login failed. Please try again."); }
     finally { setBusy(false); }
   }
+  if (checking) return <p className="py-10 text-center">Loading...</p>;
   return (
     <div className="mx-auto max-w-sm">
       <h1 className="mb-1 text-2xl font-extrabold">Login</h1>
