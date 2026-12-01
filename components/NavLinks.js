@@ -10,7 +10,9 @@ export default function NavLinks() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return setRole(null);
       const { data: a } = await supabase.from("admins").select("user_id").eq("user_id", user.id).maybeSingle();
-      setRole(a ? "admin" : "vendor");
+      if (a) return setRole("admin");
+      const { data: v } = await supabase.from("vendors").select("id").eq("id", user.id).maybeSingle();
+      setRole(v ? "vendor" : "customer");
     }
     check();
     const { data: l } = supabase.auth.onAuthStateChange(() => check());
@@ -20,7 +22,9 @@ export default function NavLinks() {
   return (
     <nav className="flex gap-4 overflow-x-auto whitespace-nowrap pb-2 text-sm font-medium">
       <Link href="/">Home</Link><Link href="/products">Products</Link><Link href="/track">Track your order</Link><Link href="/join">Join VCH</Link>
-      {role ? <><Link href={role === "admin" ? "/admin" : "/dashboard"} className="font-bold text-vch-gold">{role === "admin" ? "Super Admin" : "My Dashboard"}</Link><button onClick={out}>Logout</button></> : <Link href="/login">Login</Link>}
+      {role === "admin" && <Link href="/admin" className="font-bold text-vch-gold">Super Admin</Link>}
+      {role === "vendor" && <Link href="/dashboard" className="font-bold text-vch-gold">My Dashboard</Link>}
+      {role ? <button onClick={out}>Logout</button> : <Link href="/login">Login</Link>}
     </nav>
   );
 }
