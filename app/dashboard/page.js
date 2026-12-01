@@ -90,7 +90,7 @@ export default function Dashboard() {
 
   if (loading) return <p className="py-10 text-center">Loading your shop...</p>;
   if (!v) return <p className="py-10 text-center">No shop found for this login. <Link className="underline" href="/join">Join VCH</Link></p>;
-  if (v.status !== "approved") {
+  if (v.status === "rejected") {
     const t = { pending: "Your shop is waiting for admin approval. Please check back soon.", rejected: "Your signup was not approved. Please contact VCH admin.", suspended: "Your shop is suspended. Please contact VCH admin." };
     return <div className="mx-auto max-w-md rounded-2xl bg-vch-cream p-6 text-center"><p>{t[v.status]}</p><button onClick={logout} className="btn-green mt-4">Log out</button></div>;
   }
@@ -102,6 +102,7 @@ export default function Dashboard() {
         <div><h1 className="text-2xl font-extrabold">{v.business_name}</h1><p className="text-sm text-gray-600">VCH ID #{v.vch_id} · {v.state}</p></div>
         <div className="flex gap-2"><Link href={`/shop/${v.slug}`} className="btn border border-vch-green !py-2 text-vch-green">View my shop</Link><button onClick={logout} className="btn bg-gray-200 !py-2">Log out</button></div>
       </div>
+      {v.status === "pending" && <p className="mt-3 rounded-xl bg-yellow-50 p-3 text-sm text-yellow-800">⏳ Not Verified Yet. You can add products, but buyers cannot see them until admin verifies you.</p>}
       <div className="mt-4 flex gap-2">
         {["products", "orders", "shop"].map(t => <button key={t} onClick={() => { setTab(t); setMsg(""); setEditing(null); }} className={`btn !py-2 ${tab === t ? "bg-vch-green text-white" : "bg-gray-100"}`}>{t === "products" ? "My Products" : t === "orders" ? "Orders / Chats" : "Shop Settings"}</button>)}
       </div>

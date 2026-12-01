@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase, waLink, naira } from "@/lib/supabase";
 
-const COLOR = { pending: "bg-yellow-100 text-yellow-800", approved: "bg-green-100 text-green-800", rejected: "bg-red-100 text-red-700", suspended: "bg-gray-200 text-gray-700" };
+const COLOR = { pending: "bg-yellow-100 text-yellow-800", verified: "bg-green-100 text-green-800", rejected: "bg-red-100 text-red-700", suspended: "bg-gray-200 text-gray-700" };
 const CSTAT = ["New", "In Progress", "Resolved"];
 
 export default function Admin() {
@@ -15,6 +15,7 @@ export default function Admin() {
   const [complaints, setComplaints] = useState([]);
   const [states, setStates] = useState([]);
   const [cats, setCats] = useState([]);
+  const [priv, setPriv] = useState({});
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all");
   const [msg, setMsg] = useState("");
@@ -29,6 +30,8 @@ export default function Admin() {
     ]);
     setVendors(v.data || []); setProducts(p.data || []); setComplaints(c.data || []);
     setStates(s.data || []); setCats(k.data || []);
+    const pr = await supabase.from("vendor_private").select("*");
+    setPriv(Object.fromEntries((pr.data || []).map((x) => [x.vendor_id, x])));
   }
   useEffect(() => {
     (async () => {
@@ -64,6 +67,10 @@ export default function Admin() {
     const { error } = await supabase.from(table).delete().eq("name", name);
     setMsg(error ? `Cannot remove "${name}" because vendors or products still use it.` : "Removed."); load();
   }
+  async function viewPassport(path) {
+    const { data, error } = await supabase.storage.from("passports").createSignedUrl(path, 60);
+    if (error) setMsg("Could not open passport."); else window.open(data.signedUrl, "_blank");
+  }
   async function logout() { await supabase.auth.signOut(); r.push("/"); }
 
   if (!ok) return <p className="py-10 text-center">Checking admin access...</p>;
@@ -91,7 +98,7 @@ export default function Admin() {
 
       {tab === "overview" && (
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[["Total vendors", vendors.length], ["Waiting approval", count("pending")], ["Total products", products.length], ["Total complaints", complaints.length], ["Active shops", count("approved")], ["Suspended", count("suspended")], ["New complaints", complaints.filter((c) => c.status === "New").length], ["Resolved", complaints.filter((c) => c.status === "Resolved").length]].map(([l, n]) => (
+          {[["Total vendors", vendors.length], ["Waiting approval", count("pending")], ["Total products", products.length], ["Total complaints", complaints.length], ["Active shops", count("verified")], ["Suspended", count("suspended")], ["New complaints", complaints.filter((c) => c.status === "New").length], ["Resolved", complaints.filter((c) => c.status === "Resolved").length]].map(([l, n]) => (
             <div key={l} className="rounded-2xl border bg-vch-cream p-4"><p className="text-3xl font-black text-vch-green">{n}</p><p className="text-sm text-gray-600">{l}</p></div>
           ))}
         </div>
@@ -102,7 +109,7 @@ export default function Admin() {
           <div className="grid gap-2 md:grid-cols-3">
             <input className="input md:col-span-2" placeholder="Search name, ID, state..." value={q} onChange={(e) => setQ(e.target.value)} />
             <select className="input" value={filter} onChange={(e) => setFilter(e.target.value)}>
-              {["all", "pending", "approved", "rejected", "suspended"].map((s) => <option key={s}>{s}</option>)}
+              {["all", "pending", "verified", "rejected", "suspended"].map((s) => <option key={s}>{s}</option>)}
             </select>
           </div>
           <div className="mt-3 space-y-2">
@@ -113,14 +120,16 @@ export default function Admin() {
                     <p className="font-bold">{v.business_name} <span className="text-sm font-normal text-gray-500">#{v.vch_id}</span></p>
                     <p className="text-sm text-gray-600">{v.owner_name} · {v.state} · {v.category}</p>
                     <a className="text-sm text-green-700 underline" href={waLink(v.whatsapp, `Hello ${v.owner_name}, this is VCH admin.`)}>{v.whatsapp}</a>
+                    {priv[v.id]?.email && <p className="text-sm text-gray-600">{priv[v.id].email}</p>}
+                    {priv[v.id]?.passport_path && <button onClick={() => viewPassport(priv[v.id].passport_path)} className="text-sm text-blue-700 underline">View passport</button>}
                   </div>
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold ${COLOR[v.status]}`}>{v.status}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {(v.status === "pending" || v.status === "rejected") && <button onClick={() => setStatus(v, "approved")} className="btn-green !py-1 text-sm">Approve</button>}
+                  {(v.status === "pending" || v.status === "rejected") && <button onClick={() => setStatus(v, "verified")} className="btn-green !py-1 text-sm">Verify</button>}
                   {v.status === "pending" && <button onClick={() => setStatus(v, "rejected")} className="btn bg-red-50 !py-1 text-sm text-red-600">Reject</button>}
-                  {v.status === "approved" && <button onClick={() => confirm("Suspend this vendor?") && setStatus(v, "suspended")} className="btn bg-red-50 !py-1 text-sm text-red-600">Suspend</button>}
-                  {v.status === "suspended" && <button onClick={() => setStatus(v, "approved")} className="btn-green !py-1 text-sm">Activate</button>}
+                  {v.status === "verified" && <button onClick={() => confirm("Remove verification? Their products will be hidden.") && setStatus(v, "pending")} className="btn bg-red-50 !py-1 text-sm text-red-600">Remove verification</button>}
+                  {v.status === "suspended" && <button onClick={() => setStatus(v, "verified")} className="btn-green !py-1 text-sm">Activate</button>}
                 </div>
               </div>
             ))}

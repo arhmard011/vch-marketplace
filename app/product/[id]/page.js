@@ -5,7 +5,7 @@ import BuyForm from "@/components/BuyForm";
 export const dynamic = "force-dynamic";
 export default async function Product({ params }) {
   const { data: p } = await supabase.from("products").select("*, vendors(*)").eq("id", params.id).single();
-  if (!p || p.vendors?.status !== "approved") notFound();
+  if (!p || p.vendors?.status !== "verified") notFound();
   const v = p.vendors;
   return (
     <div className="grid gap-6 md:grid-cols-2">

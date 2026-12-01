@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { supabase, waLink, naira } from "@/lib/supabase";
 export const dynamic="force-dynamic";
 export default async function Shop({params}){
-  const {data:v}=await supabase.from("vendors").select("*").eq("slug",params.slug).eq("status","approved").single();
+  const {data:v}=await supabase.from("vendors").select("*").eq("slug",params.slug).eq("status","verified").single();
   if(!v)notFound();
   const {data:products}=await supabase.from("products").select("*").eq("vendor_id",v.id).order("created_at",{ascending:false});
   return(<>
