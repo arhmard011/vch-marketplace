@@ -3,24 +3,33 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { getRole, homeFor } from "@/lib/roles";
+import { getRole } from "@/lib/roles";
 export default function NavLinks() {
-  const r = useRouter(); const [role, setRole] = useState(null);
+  const r = useRouter(); const [info, setInfo] = useState({ role: null, slug: null });
   useEffect(() => {
     async function check() {
-      try { const { data: { user } } = await supabase.auth.getUser(); setRole(user ? await getRole(user.id) : null); } catch { setRole(null); }
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return setInfo({ role: null, slug: null });
+        const role = await getRole(session.user.id); let slug = null;
+        if (role === "vendor") { const { data } = await supabase.from("vendors").select("slug").eq("id", session.user.id).maybeSingle(); slug = data?.slug || null; }
+        setInfo({ role, slug });
+      } catch { setInfo({ role: null, slug: null }); }
     }
     check();
-    // do not call Supabase directly inside this callback (can freeze login/signup)
     const { data: l } = supabase.auth.onAuthStateChange(() => { setTimeout(check, 0); });
     return () => l.subscription.unsubscribe();
   }, []);
-  async function out() { try { await supabase.auth.signOut(); } catch {} setRole(null); r.push("/"); r.refresh(); }
+  async function out() { try { await supabase.auth.signOut(); } catch {} setInfo({ role: null, slug: null }); r.push("/"); r.refresh(); }
+  const { role, slug } = info;
   return (
     <nav className="flex gap-4 overflow-x-auto whitespace-nowrap pb-2 text-sm font-medium">
-      <Link href="/">Home</Link><Link href="/products">Products</Link><Link href="/track">Track your order</Link>
-      {!role && <><Link href="/join">Join VCH</Link><Link href="/login">Login</Link></>}
-      {role && <><Link href={homeFor(role)} className="font-bold text-vch-gold">{role === "admin" ? "Super Admin" : role === "vendor" ? "My Dashboard" : "My Account"}</Link><button onClick={out}>Logout</button></>}
+      <Link href="/">Home</Link>
+      {!role && <><Link href="/track">Track Order</Link><Link href="/join">Join</Link><Link href="/login">Login</Link></>}
+      {role === "customer" && <><Link href="/dashboard" className="font-bold text-vch-gold">My Dashboard</Link><Link href="/track">Track My Order</Link></>}
+      {role === "vendor" && <><Link href={slug ? `/shop/${slug}` : "/vendor/dashboard"}>My Shop</Link><Link href="/vendor/dashboard" className="font-bold text-vch-gold">Vendor Dashboard</Link></>}
+      {role === "admin" && <><Link href="/admin" className="font-bold text-vch-gold">Admin</Link><Link href="/account">My Account</Link></>}
+      {role && <button onClick={out}>Logout</button>}
     </nav>
   );
 }

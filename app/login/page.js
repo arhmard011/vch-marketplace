@@ -21,7 +21,7 @@ export default function Login() {
       const { data, error } = await withTimeout(supabase.auth.signInWithPassword({ email: id.includes("@") ? id.toLowerCase() : authEmail(id), password: p }));
       if (error || !data?.user) throw new Error(/fetch|network/i.test(error?.message || "") ? "Network problem. Please try again." : "Wrong email or password. If you never created an account on this site, use Join VCH first.");
       const role = await withTimeout(getRole(data.user.id));
-      r.push(role === "admin" ? "/admin" : role === "vendor" ? "/vendor" : "/"); r.refresh();
+      r.push(homeFor(role)); r.refresh();
     } catch (er) { setErr(er.message || "Login failed. Please try again."); }
     finally { setBusy(false); }
   }

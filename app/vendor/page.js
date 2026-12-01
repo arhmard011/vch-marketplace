@@ -1,2 +1,2 @@
 import { redirect } from "next/navigation";
-export default function VendorHome() { redirect("/dashboard"); }
+export default function VendorHome() { redirect("/vendor/dashboard"); }
