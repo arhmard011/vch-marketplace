@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, naira } from "@/lib/supabase";
-import { getRole, homeFor } from "@/lib/roles";
+import { getRole, homeFor, getSessionSafe } from "@/lib/roles";
+import ProfileEdit from "@/components/ProfileEdit";
 import { supportLink } from "@/lib/config";
 const ST = { new: "New Chat", receipt: "Receipt Uploaded", confirmed: "Payment Confirmed", completed: "Completed" };
 export default function CustomerDashboard() {
@@ -11,7 +12,7 @@ export default function CustomerDashboard() {
   const [me, setMe] = useState(null), [orders, setOrders] = useState(null), [tab, setTab] = useState("chats"), [err, setErr] = useState(""), [c, setC] = useState(""), [w, setW] = useState("");
   useEffect(() => { (async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const session = await getSessionSafe();
       if (!session) return r.replace("/login");
       const role = await getRole(session.user.id);
       if (role !== "customer") return r.replace(homeFor(role));
@@ -31,8 +32,8 @@ export default function CustomerDashboard() {
     <div className="mx-auto max-w-2xl">
       <h1 className="text-2xl font-extrabold">My Dashboard</h1>
       <p className="text-gray-600">{me.full_name} · {me.email}</p>
-      <div className="mt-4 flex gap-2 overflow-x-auto">{[["chats", "My Chats"], ["orders", "My Orders"], ["track", "Track Order"]].map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`btn shrink-0 !py-2 ${tab === k ? "bg-vch-green text-white" : "bg-gray-100"}`}>{l}</button>)}</div>
-      {tab !== "track" ? (
+      <div className="mt-4 flex gap-2 overflow-x-auto">{[["chats", "My Chats"], ["orders", "My Orders"], ["track", "Track Order"], ["profile", "Edit Profile"]].map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`btn shrink-0 !py-2 ${tab === k ? "bg-vch-green text-white" : "bg-gray-100"}`}>{l}</button>)}</div>
+      {tab === "profile" ? <ProfileEdit me={me} /> : tab !== "track" ? (
         <div className="mt-4 space-y-2">
           {!list.length && <p className="rounded-xl bg-vch-cream p-5 text-center">{tab === "chats" ? "No chats yet. Open a product and tap Buy / Chat Vendor while logged in." : "No paid or completed orders yet."}</p>}
           {list.map((o) => (

@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { withTimeout } from "@/lib/util";
-import { getRole, homeFor } from "@/lib/roles";
+import { getRole, homeFor, getSessionSafe } from "@/lib/roles";
 export default function Account() {
   const r = useRouter(); const [me, setMe] = useState(null), [pw, setPw] = useState(""), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
   useEffect(() => { (async () => {
-    try { const { data: { session } } = await supabase.auth.getSession(); if (!session) return r.replace("/login"); setMe({ email: session.user.email, role: await getRole(session.user.id) }); }
+    try { const session = await getSessionSafe(); if (!session) return r.replace("/login"); setMe({ email: session.user.email, role: await getRole(session.user.id) }); }
     catch { setMsg("Could not load your account."); }
   })(); }, [r]);
   async function change(e) {

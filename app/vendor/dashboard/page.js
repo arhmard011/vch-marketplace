@@ -1,9 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { supabase, waNumber, naira, waLink } from "@/lib/supabase";
 import { withTimeout } from "@/lib/util";
-import { getRole, homeFor } from "@/lib/roles";
+import { getRole, homeFor, getSessionSafe } from "@/lib/roles";
 import Orders from "@/components/Orders";
 const MAX = 20;
 const pathOf = (url) => (url ? url.split("/object/public/vch/")[1] || null : null);
@@ -22,7 +23,7 @@ export default function VendorDashboard() {
   const [msg, setMsg] = useState(""), [busy, setBusy] = useState(false), [status, setStatus] = useState("loading"), [copied, setCopied] = useState(false);
   const load = useCallback(async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const session = await getSessionSafe();
       if (!session) return r.replace("/login");
       const role = await getRole(session.user.id);
       if (role !== "vendor") return r.replace(homeFor(role));
@@ -80,7 +81,7 @@ export default function VendorDashboard() {
   const used = products.length;
   return (
     <div>
-      <h1 className="text-2xl font-extrabold">Vendor Dashboard</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">Vendor Dashboard</h1><Link href="/vendor/settings" className="btn border border-vch-green !py-2 text-sm text-vch-green">✏️ Edit My Shop</Link></div>
       {v.status === "pending" && <p className="mt-3 rounded-xl bg-yellow-50 p-3 text-sm text-yellow-800">⏳ Not Verified Yet. You can add products, but buyers cannot see them until admin verifies you.</p>}
       <div className="mt-4 flex gap-2 overflow-x-auto">{[["shop", "My Shop"], ["products", "My Products"], ["orders", "Chats / Orders"]].map(([k, l]) => <button key={k} onClick={() => { setTab(k); setMsg(""); setEditing(null); }} className={`btn shrink-0 !py-2 ${tab === k ? "bg-vch-green text-white" : "bg-gray-100"}`}>{l}</button>)}</div>
       {msg && <p className="mt-3 rounded-xl bg-vch-cream p-3 text-sm">{msg}</p>}
